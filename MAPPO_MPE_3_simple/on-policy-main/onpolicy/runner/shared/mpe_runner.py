@@ -1,4 +1,5 @@
 import time
+import csv
 import numpy as np
 import torch
 import copy
@@ -38,6 +39,9 @@ class MPERunner(Runner):
             'moving': []
         }
         self.max_top_k = 5
+
+        # --- Reward Logging Storage ---
+        self.episode_reward_history = []
 
     def run(self):
         # We generally do NOT use self.warmup() in the episodic loop structure
@@ -140,6 +144,17 @@ class MPERunner(Runner):
             # Save if it's a Top 5 Episode
             self._update_top_episodes(current_phase, accumulated_episode_reward, step)
 
+            # Save reward statistics for later csv export
+            self.episode_reward_history.append({
+                "episode": episode,
+                "total_steps": cumulative_total_steps,
+                "episode_steps": step,
+                "phase": current_phase,
+                "is_win": int(is_win),
+                "win_rate": float(current_win_rate),
+                "episode_reward": float(accumulated_episode_reward),
+            })
+
             # Training Update
             self.compute()
             train_infos = self.train()
@@ -179,6 +194,7 @@ class MPERunner(Runner):
 
         # End of Training: Write Top Trajectories to Disk
         self._save_top_trajectories()
+        self._save_reward_history()
 
     def _init_episode_storage(self):
         """Initializes the dictionary to store episode data."""
@@ -264,6 +280,30 @@ class MPERunner(Runner):
                         idx = k.split('_')[-1]
                         name = f"landmark_{key_type.split('_')[1]}_{idx}.npy"
                         np.save(str(save_path / name), np.array(v))
+
+    def _save_reward_history(self):
+        reward_dir = Path(self.run_dir) / "reward_logs"
+        reward_dir.mkdir(parents=True, exist_ok=True)
+
+        csv_path = reward_dir / "episode_rewards.csv"
+        fieldnames = [
+            "episode",
+            "total_steps",
+            "episode_steps",
+            "phase",
+            "is_win",
+            "win_rate",
+            "episode_reward",
+        ]
+
+        with open(csv_path, "w", newline="", encoding="utf-8") as csv_file:
+            writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(self.episode_reward_history)
+
+        np.save(str(reward_dir / "episode_rewards.npy"),
+                np.array([item["episode_reward"] for item in self.episode_reward_history], dtype=np.float32))
+        print(f"[Saving] Episode rewards exported to: {csv_path}")
 
     # Standard MAPPO helper methods below...
     def collect(self, step):
