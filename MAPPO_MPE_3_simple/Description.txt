@@ -1,0 +1,29 @@
+run6是run4的策略搞过来，直接训练，3v3，（2025.12.30）
+run5是一对一   （2025.12.29）
+run4是包含了SES和迁移学习，3v3   （2025.12.25）
+2025.12.24.csv是没用的 （run3）
+run6为2v1的训练，无策略迁移，无SES
+run7为2v1，有迁移学习  (2026.1.5)
+run8为2v2，无迁移学习
+
+
+onpolicy/runner/shared/mpe_runner.py---》# [课程学习] 使用稳定的累计计数器检查是否达到阈值
+if not self.curriculum_activated and cumulative_total_steps >= curriculum_threshold_steps:
+    print(f"\n[课程学习] 已达到{curriculum_threshold_steps}步阈值！启用敌方移动功能。\n")
+    if hasattr(self.envs, 'enable_enemy_movement'):
+        self.envs.enable_enemy_movement()
+    self.curriculum_activated = True  注释掉
+
+敌方开局移动与否，需要修改：onpolicy/envs/mpe/environment.py-----------》self.enemy_movement_enabled = False  # True为直接移动
+
+
+
+run9为2v3，用于获得对抗数据，有SES
+
+
+run10为1v1，用于获得轨迹图
+
+
+run11为2v3，获得轨迹图
+
+run12为4v6

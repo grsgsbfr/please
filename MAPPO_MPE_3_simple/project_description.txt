@@ -1,0 +1,3 @@
+#plot_rewards用于得到tensorboard曲线
+#export_rewards用于得到数据的csv文件，在excel中打开
+#使用plot_rewards前，先使用clean_plot.py清除缓存.但是一般能够直接得到奖励曲线了，很不错
